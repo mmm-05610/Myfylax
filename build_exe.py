@@ -36,7 +36,7 @@ def main():
         import PyInstaller
     except ImportError:
         print("📦 Installing PyInstaller...")
-        if not run_command("pip install pyinstaller", "PyInstaller installation"):
+        if not run_command(f'"{sys.executable}" -m pip install pyinstaller', "PyInstaller installation"):
             sys.exit(1)
     
     # Clean previous builds
@@ -48,7 +48,9 @@ def main():
     
     # Build command
     cmd = [
-        "pyinstaller",
+        f'"{sys.executable}"',
+        "-m",
+        "PyInstaller",
         "--noconfirm",
         "--windowed", 
         "--onefile",

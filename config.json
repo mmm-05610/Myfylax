@@ -1,5 +1,5 @@
 {
-  "active_profile": "default",
+  "active_profile": "work_documents",
   "profiles": {
     "default": {
       "rules": {
@@ -150,6 +150,130 @@
           "type": "filename_pattern",
           "pattern": "report_*.pdf",
           "destination": "Work/Reports"
+        }
+      ]
+    },
+    "work_documents": {
+      "rules": {},
+      "advanced_rules": [
+        {
+          "type": "filename_pattern",
+          "pattern": "*采购订单*",
+          "destination": "Work/采购订单",
+          "use_regex": false,
+          "description": "采购订单相关文件"
+        },
+        {
+          "type": "filename_pattern",
+          "pattern": "*采购单*",
+          "destination": "Work/采购订单",
+          "use_regex": false,
+          "description": "采购单相关文件"
+        },
+        {
+          "type": "filename_pattern",
+          "pattern": "*合同*",
+          "destination": "Work/合同",
+          "use_regex": false,
+          "description": "合同相关文件"
+        },
+        {
+          "type": "filename_pattern",
+          "pattern": "*contract*",
+          "destination": "Work/合同",
+          "use_regex": false,
+          "description": "英文合同文件"
+        },
+        {
+          "type": "filename_pattern",
+          "pattern": "*agreement*",
+          "destination": "Work/合同",
+          "use_regex": false,
+          "description": "协议文件"
+        },
+        {
+          "type": "filename_pattern",
+          "pattern": "*发货资料*",
+          "destination": "Work/发货资料",
+          "use_regex": false,
+          "description": "发货资料相关"
+        },
+        {
+          "type": "filename_pattern",
+          "pattern": "*发货单*",
+          "destination": "Work/发货资料",
+          "use_regex": false,
+          "description": "发货单相关"
+        },
+        {
+          "type": "filename_pattern",
+          "pattern": "*送货单*",
+          "destination": "Work/发货资料",
+          "use_regex": false,
+          "description": "送货单相关"
+        },
+        {
+          "type": "filename_pattern",
+          "pattern": "*清关资料*",
+          "destination": "Work/清关资料",
+          "use_regex": false,
+          "description": "清关资料相关"
+        },
+        {
+          "type": "filename_pattern",
+          "pattern": "*报关*",
+          "destination": "Work/清关资料",
+          "use_regex": false,
+          "description": "报关文件"
+        },
+        {
+          "type": "filename_pattern",
+          "pattern": "*customs*",
+          "destination": "Work/清关资料",
+          "use_regex": false,
+          "description": "英文清关文件"
+        },
+        {
+          "type": "filename_pattern",
+          "pattern": "*图纸*",
+          "destination": "Work/图纸",
+          "use_regex": false,
+          "description": "图纸文件"
+        },
+        {
+          "type": "filename_pattern",
+          "pattern": "*drawing*",
+          "destination": "Work/图纸",
+          "use_regex": false,
+          "description": "英文图纸文件"
+        },
+        {
+          "type": "filename_pattern",
+          "pattern": "*CAD*",
+          "destination": "Work/图纸",
+          "use_regex": false,
+          "description": "CAD图纸文件"
+        },
+        {
+          "type": "filename_pattern",
+          "pattern": "*邮件翻译*",
+          "destination": "Work/邮件翻译",
+          "use_regex": false,
+          "description": "邮件翻译文件"
+        },
+        {
+          "type": "filename_pattern",
+          "pattern": "*翻译*",
+          "destination": "Work/邮件翻译",
+          "use_regex": false,
+          "description": "翻译文件"
+        },
+        {
+          "type": "filename_pattern",
+          "pattern": "*translation*",
+          "destination": "Work/邮件翻译",
+          "use_regex": false,
+          "description": "英文翻译文件"
         }
       ]
     }

@@ -6,17 +6,25 @@ import os
 import sys
 import json
 from pathlib import Path
+import pytest
 
 # Add the 'src' directory to the Python path so it can find the 'fylax' package
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
 # --- CORRECTED IMPORTS ---
-from fylax import main, gui
+from fylax import main
 
 def test_import_main():
     """Test that the main module can be imported."""
     assert hasattr(main, 'organize_folder')
     assert hasattr(main, 'get_profile_data')
+
+
+def test_import_gui_module():
+    """Test that the GUI module can be imported when GUI dependency exists."""
+    pytest.importorskip("customtkinter")
+    from fylax import gui  # Local import keeps this test optional in headless setups
+    assert hasattr(gui, 'OrganizerApp')
 
 def test_config_json_exists():
     """Test that config.json exists and is valid JSON."""

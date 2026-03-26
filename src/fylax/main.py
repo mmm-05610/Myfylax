@@ -42,11 +42,18 @@ DEFAULT_JUNK_PATTERNS = [
 
 # ---- Default directory exclusions when include_subfolders=True ----
 DEFAULT_EXCLUDE_DIRS = {'node_modules', '.git', '__pycache__', 'venv', 'build', 'dist'}
-
+ 
 def _get_config_path() -> str:
-    """Absolute path to config.json relative to project root."""
-    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    return os.path.join(root, 'config.json')
+        """
+        获取项目根目录下 config.json 文件的绝对路径。
+
+        返回:
+            str: config.json 文件的绝对路径。
+        """
+        """Absolute path to config.json relative to project root."""
+        # main.py is in src/fylax; config.json is at repository root
+        root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+        return os.path.join(root, 'config.json')
 
 def _is_hidden(name: str, fullpath: Optional[str] = None) -> bool:
     """Treat dotfiles/known junk as hidden; on Windows also check file attributes when possible."""
@@ -66,29 +73,43 @@ def _is_hidden(name: str, fullpath: Optional[str] = None) -> bool:
     return False
 
 def _is_subpath(child: str, parent: str) -> bool:
+    """
+    判断 child 路径是否为 parent 路径的子路径（或相同路径）。
+    例如：C:/foo/bar 是 C:/foo 的子路径。
+    返回 True 表示 child 在 parent 目录下或就是 parent 本身。
+    """
     a, b = os.path.abspath(child), os.path.abspath(parent)
     try:
+        # os.path.commonpath([a, b]) 会返回 a 和 b 的最长公共前缀路径
+        # 如果这个前缀等于 parent 的绝对路径，说明 child 在 parent 目录下
         return os.path.commonpath([a, b]) == os.path.abspath(parent)
     except Exception:
+        # 处理不同盘符等异常情况
         return False
-
 def _is_dangerous_folder(folder: str) -> bool:
-    """Block drive root exactly, and block Windows/Program Files/AppData subtrees."""
-    folder = os.path.abspath(folder)
-    drive, _ = os.path.splitdrive(folder)
-
-    # EXACT drive root only (e.g., C:\)
+    """
+    判断一个文件夹是否为“危险目录”，即不允许整理的目录。
+    主要用于防止误操作系统关键目录（如C盘根目录、Windows、Program Files、AppData等）。
+    返回True表示该目录危险，不应进行整理操作。
+    参数:
+        folder (str): 要检查的文件夹路径
+    返回:
+        bool: 如果是危险目录返回True，否则返回False
+    """
+    folder = os.path.abspath(folder)  # 获取绝对路径，避免相对路径混淆
+    drive, _ = os.path.splitdrive(folder)  # 分离盘符（如C:）和路径
+    # 检查是否为盘符根目录（如C:\），只允许完全等于根目录才算危险
     if drive and folder.rstrip("\\/") == (drive + os.sep):
         return True
-
-    # Subtree blocks
+    # 需要阻止的系统关键目录列表
     roots = [
-        os.environ.get('WINDIR', os.path.join(drive or 'C:', 'Windows')),
-        os.environ.get('ProgramFiles', os.path.join(drive or 'C:', 'Program Files')),
-        os.environ.get('ProgramFiles(x86)', os.path.join(drive or 'C:', 'Program Files (x86)')),
-        os.path.join(os.path.expanduser('~'), 'AppData'),
-    ]
-    roots = [os.path.abspath(p) for p in roots if p]
+        os.environ.get('WINDIR', os.path.join(drive or 'C:', 'Windows')),  # Windows目录
+        os.environ.get('ProgramFiles', os.path.join(drive or 'C:', 'Program Files')),  # Program Files
+        os.environ.get('ProgramFiles(x86)', os.path.join(drive or 'C:', 'Program Files (x86)')),  # Program Files (x86)
+        os.path.join(os.path.expanduser('~'), 'AppData'),  # 当前用户的AppData目录
+        ]
+    roots = [os.path.abspath(p) for p in roots if p]  # 过滤掉None并转为绝对路径
+        # 如果folder是上述任何一个目录的子目录（或本身），则判定为危险
     return any(_is_subpath(folder, r) for r in roots)
 
 def _looks_like_app_dir(p: str) -> bool:
@@ -209,6 +230,7 @@ class AdvancedRule:
     def __init__(self, rule_data: Dict[str, Any]):
         self.type = rule_data.get('type', '')
         self.destination = rule_data.get('destination', '')
+        self.enabled = bool(rule_data.get('enabled', True))
         
     def matches(self, file_path: str, file_stats: os.stat_result) -> bool:
         """Check if this rule matches the given file."""
@@ -229,23 +251,15 @@ class AdvancedRule:
         return dest
 
 class FilenamePatternRule(AdvancedRule):
-    """Rule that matches files based on filename patterns (wildcards or regex)."""
+    """Rule that matches files based on filename patterns (wildcards)."""
     
     def __init__(self, rule_data: Dict[str, Any]):
         super().__init__(rule_data)
         self.pattern = rule_data.get('pattern', '')
-        self.use_regex = rule_data.get('use_regex', False)
         
     def matches(self, file_path: str, file_stats: os.stat_result) -> bool:
         filename = os.path.basename(file_path)
-        
-        if self.use_regex:
-            try:
-                return bool(re.match(self.pattern, filename, re.IGNORECASE))
-            except re.error:
-                return False
-        else:
-            return fnmatch.fnmatch(filename.lower(), self.pattern.lower())
+        return fnmatch.fnmatch(filename.lower(), self.pattern.lower())
 
 class DateRule(AdvancedRule):
     """Rule that matches files based on modification/creation date."""
@@ -321,6 +335,8 @@ def _match_advanced_rules(file_path: str, advanced_rules: List[AdvancedRule]) ->
         file_stats = os.stat(file_path)
         
         for rule in advanced_rules:
+            if not getattr(rule, 'enabled', True):
+                continue
             if rule.matches(file_path, file_stats):
                 return rule.get_destination(file_path, file_stats)
                 
@@ -874,6 +890,7 @@ def organize_folder(
     delete_junk: bool = False,
     junk_patterns: Optional[List[str]] = None,
     junk_min_age_days: Optional[float] = None,
+    target_root: Optional[str] = None,
 ) -> Dict[str, List[Tuple[str, Optional[str]]]]:
     """
     Organize files in 'folder_path' based on rules in config.json.
@@ -896,6 +913,21 @@ def organize_folder(
         if on_file_processed:
             on_file_processed(folder_path, None, 'error', msg)
         raise ValueError(msg)
+
+    # Process target root parameter
+    effective_output_root = folder_path
+    if target_root:
+        target_root = target_root.strip()
+        if target_root:
+            target_root = os.path.abspath(target_root)
+            if not os.path.isdir(target_root):
+                msg = f"Target root is not a directory: {target_root}"
+                if on_file_processed:
+                    on_file_processed(target_root, None, 'error', msg)
+                raise ValueError(msg)
+            effective_output_root = target_root
+            if on_file_processed:
+                on_file_processed("[target_root]", target_root, 'info', f"Using target root: {target_root}")
 
     # Load active profile data
     try:
@@ -1078,8 +1110,8 @@ def organize_folder(
             # Build destination folder (optionally mirror source subpath)
             rel_sub = os.path.relpath(dirpath, folder_path) if preserve_tree else ''
             destination_folder_rel = os.path.join(destination, rel_sub) if rel_sub != '.' else destination
-            # Safe-join under the organizing root
-            destination_folder_abs = _safe_join(folder_path, destination_folder_rel)
+            # Safe-join under the organizing root (could be source or target root)
+            destination_folder_abs = _safe_join(effective_output_root, destination_folder_rel)
             try:
                 os.makedirs(destination_folder_abs, exist_ok=True)
                 dest_path = _next_free_path(_safe_join(destination_folder_abs, file))
